@@ -5,6 +5,11 @@ All notable changes to gtok. Add entries under **Unreleased**;
 
 ## [Unreleased]
 
+### Fixed
+
+- v0.0.3 release was blocked by a lint failure in the new process ancestry code;
+  this release ships `invocation.parents`.
+
 ## [v0.0.3] - 2026-12-06
 
 ### Added
