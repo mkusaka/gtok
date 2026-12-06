@@ -237,6 +237,27 @@
     "invocation": {
       "additionalProperties": false,
       "properties": {
+        "parents": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "pid": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "pid"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "via": {
           "type": "string"
         }

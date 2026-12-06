@@ -5,6 +5,11 @@ All notable changes to gtok. Add entries under **Unreleased**;
 
 ## [Unreleased]
 
+### Added
+
+- JSONL logs record `invocation.parents`, the best-effort calling process chain
+  (`pid`, `name`, executable `path`), so you can tell which tool or agent ran git.
+
 ## [v0.0.2] - 2026-11-15
 
 ### Changed
