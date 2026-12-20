@@ -5,6 +5,8 @@ All notable changes to gtok. Add entries under **Unreleased**;
 
 ## [Unreleased]
 
+## [v0.0.5] - 2026-12-20
+
 ### Changed
 
 - Personal `.gtok.local.yaml` hooks, transforms and delegates now run only in a
@@ -62,7 +64,8 @@ All notable changes to gtok. Add entries under **Unreleased**;
 - Recognized fetch-pack hand options, safe reflog display options and bisect
   start/terms options while preserving arbitrary bisect-run child arguments.
 
-[Unreleased]: https://github.com/mkusaka/gtok/compare/v0.0.4...HEAD
+[Unreleased]: https://github.com/mkusaka/gtok/compare/v0.0.5...HEAD
+[v0.0.5]: https://github.com/mkusaka/gtok/compare/v0.0.4...v0.0.5
 [v0.0.4]: https://github.com/mkusaka/gtok/compare/v0.0.3...v0.0.4
 [v0.0.3]: https://github.com/mkusaka/gtok/compare/v0.0.2...v0.0.3
 [v0.0.2]: https://github.com/mkusaka/gtok/compare/v0.0.1...v0.0.2
