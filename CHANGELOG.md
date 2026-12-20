@@ -5,6 +5,20 @@ All notable changes to gtok. Add entries under **Unreleased**;
 
 ## [Unreleased]
 
+### Changed
+
+- Personal `.gtok.local.yaml` hooks, transforms and delegates now run only in a
+  repository covered by user `trust.repositories`/`trust.directories`; elsewhere
+  they are ignored and its policy still applies. The per-invocation
+  `git ls-files` tracking check is gone (it read the whole index every call).
+- The wrapper no longer runs `git --version` on every invocation. `gtok doctor`
+  records the real Git version in `state/git-version.json`; a missing or stale
+  record (Git replaced or upgraded) is `unverified` until doctor runs again.
+- The wrapper resolves local Git metadata (7 `git` subprocesses) only when a
+  configured rule, hook, transform, delegate or gate could act on the
+  invocation; unrelated reads such as `rev-parse` and `status` now run real Git
+  alone. Skipped invocations log no resolved targets, as with `resolveAPI: never`.
+
 ## [v0.0.4] - 2026-12-06
 
 ### Fixed

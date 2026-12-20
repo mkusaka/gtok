@@ -84,7 +84,7 @@ func managementAnalyze(args []string, resolveTargets, allowAPI, transform, offli
 		if err != nil {
 			return nil, err
 		}
-		compatibility = checkGitCompatibility(c, a.real, env)
+		compatibility = checkGitCompatibility(c, a.real, env, true)
 	}
 	if transform && len(c.Transforms) > 0 {
 		if a.real == "" {

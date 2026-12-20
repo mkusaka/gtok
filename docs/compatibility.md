@@ -7,13 +7,14 @@ Linux/macOS × amd64/arm64 with CGO_ENABLED=0; Windows is out of scope.
 
 ## Real Git version compatibility
 
-The full execution pipeline probes the discovered real Git with `--version`
-once per invocation. Online normalize, explain and hooks test also probe it.
-The snapshot is reused through transforms and re-normalization; it is not cached
-across invocations, so replacing Git at the same path does not reuse an old
-verification. The no-config passthrough never probes Git. `--no-resolve` omits
-the check and `registry.compatibility`; `normalize --no-resolve` stays offline.
-Doctor reports the real Git path, version and compatibility independently.
+`gtok doctor` probes the discovered real Git with `--version` and records the
+version in `$GTOK_CONFIG_DIR/state/git-version.json`, keyed by the executable's
+path, size and mtime (symlinks followed). The execution pipeline never probes:
+it reads that record, and a missing or stale record (Git replaced or upgraded)
+is `unverified` until doctor runs again. Online normalize, explain and hooks
+test probe on a missing record and record the result. The snapshot is reused
+through transforms and re-normalization. `--no-resolve` omits the check and
+`registry.compatibility`; `normalize --no-resolve` stays offline.
 
 `registry.compatibility` is `verified` for release `2.56.0` (optional trailing
 annotations such as `(Apple Git-...)` are accepted), and `unverified` for other

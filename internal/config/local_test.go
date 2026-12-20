@@ -33,10 +33,16 @@ func TestLocalConfig(t *testing.T) {
 	if out := trustGit(t, repo, "status", "--porcelain"); strings.Contains(out, LocalName) {
 		t.Fatalf("local config not excluded: %s", out)
 	}
-	// Local only (no .gtok.yaml): its hooks run without trust and come last.
+	// Outside user trust, local policy applies but its hooks do not run.
 	writeFixture(t, filepath.Join(repo, LocalName), "version: 1\npolicy: {mode: enforce}\nhooks: {pre: [{id: mine, command: [./mine]}]}\n")
 	c, notes, err := LoadEffective("", repo, env)
-	if err != nil || len(c.Hooks) != 1 || c.Hooks[0].ID != "mine" || c.Policy.Mode != ModeEnforce || !HasConfig(repo, env) {
+	if err != nil || len(c.Hooks) != 0 || c.Policy.Mode != ModeEnforce || !HasConfig(repo, env) || !strings.Contains(strings.Join(notes, "\n"), "local hooks, transforms and delegates") {
+		t.Fatalf("untrusted local: %+v %v %v", c, notes, err)
+	}
+	// A user-trusted repository runs local hooks, which come last.
+	writeFixture(t, filepath.Join(root, "config", "config.yaml"), "version: 1\ntrust: {repositories: ["+repo+"]}\n")
+	c, notes, err = LoadEffective("", repo, env)
+	if err != nil || len(c.Hooks) != 1 || c.Hooks[0].ID != "mine" || c.Policy.Mode != ModeEnforce {
 		t.Fatalf("local only: %+v %v %v", c, notes, err)
 	}
 	// With .gtok.yaml: project hooks need trust, local hooks follow them.
@@ -48,13 +54,6 @@ func TestLocalConfig(t *testing.T) {
 	if err != nil || len(c.Hooks) != 2 || c.Hooks[0].ID != "team" || c.Hooks[1].ID != "mine" {
 		t.Fatalf("order: %+v %v %v", c.Hooks, notes, err)
 	}
-	// A committed local config is ignored.
-	trustGit(t, repo, "add", "-f", LocalName)
-	c, notes, err = LoadEffective("", repo, env)
-	if err != nil || len(c.Hooks) != 1 || !strings.Contains(strings.Join(notes, "\n"), "ignored: tracked by git") {
-		t.Fatalf("tracked: %+v %v %v", c.Hooks, notes, err)
-	}
-	trustGit(t, repo, "rm", "-q", "--cached", LocalName)
 	// trust and files are .gtok.yaml-only.
 	writeFixture(t, filepath.Join(repo, LocalName), "version: 1\ntrust: {include: [x]}\n")
 	if _, notes, _ = LoadEffective("", repo, env); !strings.Contains(strings.Join(notes, "\n"), "local config ignored") {

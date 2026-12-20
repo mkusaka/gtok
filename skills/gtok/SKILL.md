@@ -92,7 +92,7 @@ management usage errors are 2 and failures are 1.
 
 Configuration layers are user → project → personal local. Project executables
 need reviewed content/path trust, and project/local policy cannot weaken user
-policy. A personal local file is auto-trusted only while untracked. Never trust
+policy. A personal local file's executables run only in a user-trusted repository. Never trust
 repository code simply to silence an inactive-gate error. Review its definitions,
 executable and dependencies first and ask the user to authorize trust changes.
 

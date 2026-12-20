@@ -4,6 +4,7 @@ package cli
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/mkusaka/gtok/internal/config"
 	"github.com/mkusaka/gtok/internal/install"
@@ -17,9 +18,22 @@ type gitCompatibility struct {
 	detail string
 }
 
-func checkGitCompatibility(c *config.Config, real string, env map[string]string) gitCompatibility {
+// checkGitCompatibility uses the version recorded by `gtok doctor`. Only probe
+// (management commands) runs `git --version`; the wrapper never does.
+func checkGitCompatibility(c *config.Config, real string, env map[string]string, probe bool) gitCompatibility {
 	gate := gitCompatibility{status: model.CompatibilityUnverified, mode: c.Runtime.GitCompatibility}
-	version, err := install.GitVersion(real, environmentList(env))
+	state := filepath.Join(config.Dir(env), "state")
+	version, cached := install.CachedGitVersion(state, real)
+	var err error
+	if !cached {
+		if !probe {
+			gate.detail = "real Git version not recorded for " + real + "; run 'gtok doctor'"
+			return gate
+		}
+		if version, err = install.GitVersion(real, environmentList(env)); err == nil {
+			_ = install.RecordGitVersion(state, real, version)
+		}
+	}
 	if err != nil {
 		gate.detail = "real Git version unavailable: " + err.Error()
 	} else if version == install.GitBaseline {

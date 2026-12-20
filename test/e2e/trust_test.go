@@ -373,14 +373,29 @@ func TestProjectTrustIncludeEditRetainsRules(t *testing.T) {
 	assertNoProjectHook(t, s)
 }
 
-// A personal .gtok.local.yaml hook runs on the first invocation, without trust.
-func TestLocalConfigHookRunsWithoutTrust(t *testing.T) {
+// A personal .gtok.local.yaml hook runs only in a user-trusted repository.
+func TestLocalConfigHookNeedsRepositoryTrust(t *testing.T) {
 	s := newSandbox(t)
 	h := fmt.Sprintf("{id: local, command: [%q], env: {FAKEGIT_MODE: hook, FAKEGIT_HOOK_RECORD: %q}}", fakeBinary, filepath.Join(s.root, "local.json"))
 	if err := os.Mkdir(filepath.Join(s.cwd, ".git"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(s.cwd, ".gtok.local.yaml"), []byte("version: 1\nhooks: {pre: ["+h+"]}\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s.git(nil, "version").code(t, 0)
+	if _, err := os.Stat(filepath.Join(s.root, "local.json")); !os.IsNotExist(err) {
+		t.Fatalf("untrusted local hook ran: %v", err)
+	}
+	// As YAML: a marshalled Trust carries include, which user configs reject.
+	f, err := os.OpenFile(s.cfg, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fmt.Fprintf(f, "trust: {repositories: [%q]}\n", s.cwd); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
 		t.Fatal(err)
 	}
 	s.git(nil, "version").code(t, 0)

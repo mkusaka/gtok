@@ -61,7 +61,7 @@ func TestGitCompatibilityClassification(t *testing.T) {
 				if raw.Registry.Git != "v"+install.GitBaseline {
 					t.Fatalf("version probe baseline %s differs from registry %s", install.GitBaseline, raw.Registry.Git)
 				}
-				gate := checkGitCompatibility(c, real, environment())
+				gate := checkGitCompatibility(c, real, environment(), true)
 				got := gate.apply(raw)
 				if version == install.GitBaseline {
 					if got.Registry.Compatibility != model.CompatibilityVerified || !reflect.DeepEqual(got.Classification, raw.Classification) || !reflect.DeepEqual(got.Operations, raw.Operations) {
@@ -97,6 +97,36 @@ func TestGitCompatibilityClassification(t *testing.T) {
 	}
 }
 
+// The wrapper reads the version doctor recorded and never probes by itself.
+func TestWrapperCompatibilityUsesRecordedVersion(t *testing.T) {
+	real, calls := compatibilityFixture(t, install.GitBaseline)
+	c := &config.Config{}
+	c.ApplyDefaults()
+	if gate := checkGitCompatibility(c, real, environment(), false); gate.status != model.CompatibilityUnverified || !strings.Contains(gate.detail, "gtok doctor") {
+		t.Fatalf("unrecorded: %+v", gate)
+	}
+	if _, err := os.Stat(calls); !os.IsNotExist(err) {
+		t.Fatalf("wrapper probed git: %v", err)
+	}
+	state := filepath.Join(config.Dir(environment()), "state")
+	if err := install.RecordGitVersion(state, real, install.GitBaseline); err != nil {
+		t.Fatal(err)
+	}
+	if gate := checkGitCompatibility(c, real, environment(), false); gate.status != model.CompatibilityVerified {
+		t.Fatalf("recorded: %+v", gate)
+	}
+	// Replacing the executable invalidates the record.
+	if err := os.WriteFile(real, []byte("#!/bin/sh\nexit 0\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if gate := checkGitCompatibility(c, real, environment(), false); gate.status != model.CompatibilityUnverified {
+		t.Fatalf("stale record trusted: %+v", gate)
+	}
+	if _, err := os.Stat(calls); !os.IsNotExist(err) {
+		t.Fatalf("wrapper probed git: %v", err)
+	}
+}
+
 func TestGitCompatibilityNeverPromotesOpaqueCoverage(t *testing.T) {
 	c := &config.Config{}
 	c.ApplyDefaults()
@@ -122,7 +152,7 @@ func TestGitCompatibilityProbeFailure(t *testing.T) {
 			}
 			c := &config.Config{}
 			c.ApplyDefaults()
-			gate := checkGitCompatibility(c, real, environment())
+			gate := checkGitCompatibility(c, real, environment(), true)
 			raw := normalizeInvocation(c, model.Invocation{Argv: []string{"version"}})
 			got := gate.apply(raw)
 			if got.Registry.Compatibility != model.CompatibilityUnverified || got.Classification.RetrySafe || !strings.Contains(got.Operations[0].Evidence, "version unavailable") {
@@ -285,10 +315,11 @@ func TestCompatibilityWrapperPassthroughAndPolicy(t *testing.T) {
 		want                     int
 	}{
 		{"no-config", "", "", "execution\n", 23},
-		{"conservative", "conservative", "policy: {mode: enforce, unknownMutation: deny}\n", "probe\nexecution\n", 23},
-		{"verified-only-allow", "verified-only", "policy: {mode: enforce, unknownMutation: allow}\n", "probe\nexecution\n", 23},
-		{"verified-only-deny", "verified-only", "policy: {mode: enforce, unknownMutation: deny}\n", "probe\n", 77},
-		{"unknown-rule-deny", "verified-only", "policy: {mode: enforce, unknownMutation: allow, rules: [{id: unknown, match: {operation: unknown}, decision: deny}]}\n", "probe\n", 77},
+		// The wrapper never probes; an unrecorded version is unverified.
+		{"conservative", "conservative", "policy: {mode: enforce, unknownMutation: deny}\n", "execution\n", 23},
+		{"verified-only-allow", "verified-only", "policy: {mode: enforce, unknownMutation: allow}\n", "execution\n", 23},
+		{"verified-only-deny", "verified-only", "policy: {mode: enforce, unknownMutation: deny}\n", "", 77},
+		{"unknown-rule-deny", "verified-only", "policy: {mode: enforce, unknownMutation: allow, rules: [{id: unknown, match: {operation: unknown}, decision: deny}]}\n", "", 77},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, calls := compatibilityFixture(t, "2.57.0")
@@ -303,7 +334,7 @@ func TestCompatibilityWrapperPassthroughAndPolicy(t *testing.T) {
 				t.Fatalf("error=%v want code=%d output=%s", err, tc.want, out)
 			}
 			data, err := os.ReadFile(calls)
-			if err != nil || string(data) != tc.calls {
+			if err != nil && !os.IsNotExist(err) || string(data) != tc.calls {
 				t.Fatalf("calls=%q err=%v, want %q", data, err, tc.calls)
 			}
 			if tc.want == 23 && string(out) != "original output\n" {

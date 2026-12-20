@@ -20,6 +20,8 @@ func TestResolverRecordsDoNotHideOriginalRequests(t *testing.T) {
 			s := newSandbox(t)
 			s.configure(func(c *config.Config) {
 				c.Policy.Mode = config.ModeEnforce
+				// A matching rule keeps the resolver running (it is skipped otherwise).
+				c.Policy.Rules = []config.Rule{{ID: "audit-request", Decision: "audit"}}
 				if deny {
 					c.Policy.Rules = []config.Rule{{ID: "deny-request", Decision: "deny"}}
 				}

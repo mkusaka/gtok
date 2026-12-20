@@ -44,8 +44,9 @@ User-only `trust.repositories` trusts an exact repository and linked worktrees;
 `trust.directories` trusts a directory and descendants on path boundaries.
 **Any future code checked out there can run without a new content review.**
 Projects cannot trust themselves. User hooks do not require content trust.
-Personal `.gtok.local.yaml` is auto-trusted only while Git does not track it;
-a tracked copy is ignored to prevent a clone activating arbitrary local code.
+Personal `.gtok.local.yaml` executables run only in a repository covered by
+user `trust.repositories`/`trust.directories`; elsewhere they are ignored (its
+policy still applies), so a clone cannot activate arbitrary local code.
 
 Changed/inactive pre gates can fail closed (78) in enforce mode when prior or
 partial project trust exists. Entirely never-trusted project executables are

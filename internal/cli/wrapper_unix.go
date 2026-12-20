@@ -197,7 +197,7 @@ func wrapper(args []string, argv0, via string) int {
 		record.Decision = "passthrough-nested"
 		return execLogged()
 	}
-	compatibility := checkGitCompatibility(cfg, real, env)
+	compatibility := checkGitCompatibility(cfg, real, env, false)
 	inv := invocation(cfg, args, env, cwd, model.StdinData{Status: model.StdinNotCaptured}, true)
 	result := normalizeInvocation(cfg, inv)
 	spoolNeeded, stdinSkipped := shouldSpool(cfg, compatibility.apply(result), env)
@@ -275,7 +275,7 @@ func wrapper(args []string, argv0, via string) int {
 		}
 	}
 	subject := policy.Subject{Result: result, Argv: result.Source.Argv, Env: inv.Env}
-	if cfg.Runtime.ResolveAPI != "never" {
+	if cfg.Runtime.ResolveAPI != "never" && (resolutionCouldMatter(cfg, subject) || resolutionCouldMatter(cfg, policy.Subject{Result: compatibility.apply(result), Argv: subject.Argv, Env: subject.Env})) {
 		globals, parseErr := gitargs.Parse(expandedArgv(inv))
 		if parseErr != nil {
 			record.Diagnostics = append(record.Diagnostics, parseErr.Error())
@@ -398,6 +398,58 @@ func wrapper(args []string, argv0, via string) int {
 	printWarnings(os.Stderr, postWarnings, redactor.String)
 	execution.Exit()
 	return 0
+}
+
+// resolutionCouldMatter reports whether anything configured could act on this
+// invocation once local Git metadata is resolved; otherwise the resolver's
+// subprocesses are skipped, as with resolveAPI: never. Resolution only fills
+// targets, parameters, scopes and capabilities (and makes an op unknown only
+// via a pending non-target Git marker), so criteria on those are dropped before
+// matching and pending markers always resolve. Over-matching just resolves.
+func resolutionCouldMatter(c *config.Config, s policy.Subject) bool {
+	for _, op := range s.Result.Operations {
+		for _, u := range op.Unresolved {
+			// Only Source "git" markers are resolved (resolve.semantic).
+			if u.Source == "git" && !strings.HasPrefix(u.Field, "target.") {
+				return true
+			}
+		}
+	}
+	could := func(m config.Match) bool {
+		m.Scopes, m.Capabilities, m.Parameters = nil, nil, nil
+		m.RepoRoots, m.Worktrees, m.CommonDirs, m.Remotes, m.RemoteURLs, m.Refs, m.Paths = nil, nil, nil, nil, nil, nil, nil
+		yes, _ := policy.Matches(m, nil, s)
+		if !yes {
+			yes, _ = policy.MatchMaybe(m, nil, s)
+		}
+		return yes
+	}
+	for _, rule := range c.Policy.Rules {
+		if could(rule.Match) {
+			return true
+		}
+	}
+	for _, h := range c.Hooks {
+		if (h.Enabled == nil || *h.Enabled) && could(h.Match) {
+			return true
+		}
+	}
+	for _, t := range c.Transforms {
+		if could(t.Match) {
+			return true
+		}
+	}
+	for _, d := range c.Delegates {
+		if could(d.Match) {
+			return true
+		}
+	}
+	for _, h := range c.IgnoredHooks {
+		if h.GateBlocked && could(h.Match) {
+			return true
+		}
+	}
+	return false
 }
 
 // Capture input only when a configured pre-decision can act on it.

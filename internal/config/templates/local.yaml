@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mkusaka/gtok/main/schema/local.schema.json
 # Personal repository overrides, created with `gtok config init --scope local`.
-# This file is auto-trusted only while untracked. Do not commit credentials here.
+# Its hooks run only in a repository covered by user trust.repositories/directories.
+# Do not commit credentials here.
 # It cannot weaken user policy or set runtime, logging or trust.
 version: 1
 

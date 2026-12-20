@@ -137,6 +137,11 @@ func Checks(o DoctorOptions) []Check {
 			version.Status, version.Detail = StatusWarn, "git --version failed: "+err.Error()+"; compatibility=unverified"
 		} else {
 			version.Status, version.Detail = gitVersionStatus(out)
+			if parsed, err := parseGitVersion(out); err == nil && o.StateDir != "" {
+				if err := RecordGitVersion(o.StateDir, real, parsed); err != nil {
+					version.Detail += "; version not recorded: " + err.Error()
+				}
+			}
 		}
 		if version.Status == StatusWarn {
 			version.Fix = "Use Git " + GitBaseline + "; " + GitBaseline + " is the verified normalization baseline."

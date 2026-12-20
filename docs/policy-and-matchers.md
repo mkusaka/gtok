@@ -10,8 +10,8 @@ User `config.yaml` loads before repository `.gtok.yaml` and personal
 `.gtok.local.yaml`. Discovery follows the effective Git repository, including
 root options and environment. Projects and personal overlays can tighten user
 policy and append rules/hooks, not relax it. Runtime/logging are user-only.
-Project policy does not need executable trust. Personal local executables are
-auto-trusted only while that file is untracked.
+Project policy does not need executable trust. Personal local executables run
+only in a repository covered by user trust.repositories/directories.
 
 `mode: observe` is the default: run analysis/hooks and record would-deny while
 preserving Git's status. `mode: enforce` blocks on policy/effective pre-hook

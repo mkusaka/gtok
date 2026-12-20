@@ -1,7 +1,7 @@
 # Configuration, logging and redaction notes
 
 Effective configuration follows Git root options/environment, not just cwd.
-Load user, project and untracked personal overlays; projects cannot weaken user
+Load user, project and personal overlays; projects cannot weaken user
 policy or set runtime/logging. Trust executable content separately from policy.
 
 JSONL logs are redacted and content-minimized; explicit opt-in raw hook input

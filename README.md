@@ -16,12 +16,12 @@ Install Git first. The grammar is pinned to **Git v2.56.0**, commit
 `a018953688f1b10bddf91bff8747068f5f4746a4`. Binaries support Linux and macOS,
 amd64 and arm64, without CGO. Windows is not supported.
 
-The full pipeline checks the real Git release once per invocation. With an
-unverified version, `runtime.gitCompatibility: conservative` (default) retains
+`gtok doctor` records the real Git release; the full pipeline reads that record
+(run doctor again after upgrading Git). With an unverified or unrecorded version, `runtime.gitCompatibility: conservative` (default) retains
 classification but reduces coverage and disables mutation-free/retry-safe
 claims. `verified-only` makes operations unknown so your unknown-operation
-policy applies; it does not block Git by itself. No-config passthrough and
-`--no-resolve` skip the probe. `gtok doctor` reports path/version/compatibility.
+policy applies; it does not block Git by itself. `--no-resolve` skips the
+check. `gtok doctor` reports path/version/compatibility.
 See [compatibility](docs/compatibility.md) for details.
 
 ```sh
@@ -94,8 +94,9 @@ Files load in order: user `config.yaml` → repository-root `.gtok.yaml` →
 personal `.gtok.local.yaml`. The effective repository follows `-C`,
 `--git-dir`, `--work-tree`, `--bare` and Git's environment. Project/local policy
 can tighten, not weaken, user policy. Only user config sets runtime/logging.
-The personal file is auto-trusted **only while untracked**; initialization adds
-it to `.git/info/exclude` rather than `.gitignore`.
+The personal file's hooks run **only in a repository covered by user
+`trust.repositories`/`trust.directories`**; initialization adds it to
+`.git/info/exclude` rather than `.gitignore`.
 
 User config is `$GTOK_CONFIG_DIR/config.yaml`, otherwise
 `$XDG_CONFIG_HOME/gtok/config.yaml`, otherwise `~/.config/gtok/config.yaml`.
